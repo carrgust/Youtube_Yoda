@@ -434,6 +434,12 @@ Juntos, transformamos conhecimento em ação e resultados.
       const optimizedDescription = this.generateOptimizedDescription(video);
 
       try {
+        // Never publish a template with blanks such as "[Breve descrição do livro...]" over the real description
+        const blank = optimizedDescription.match(/\[[^\]]+\]/);
+        if (blank) {
+          throw new Error(`Description still has a blank to fill in: ${blank[0]}`);
+        }
+
         // Get fresh video data
         const currentVideoResponse = await this.youtube.videos.list({
           part: ['snippet'],

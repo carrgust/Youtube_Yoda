@@ -7,6 +7,8 @@ const { YouTubeSEOTagger } = require('./youtube-seo-tags-intelligence');
 
 // Initialize Express app
 const app = express();
+const PORT = 3333;
+app.use(require('./local-only')(PORT));
 app.use(express.json());
 
 // Initialize YouTube API and SEO Tagger
@@ -568,30 +570,13 @@ app.post('/api/process', async (req, res) => {
         
         console.log(`\n🎯 Applying ${opportunity.type} optimization to: ${opportunity.video.snippet.title}`);
         
-        // Apply the optimization based on type
-        let updateData = {};
-        
-        if (opportunity.type === 'title') {
-            updateData.snippet = {
-                title: opportunity.suggested,
-                categoryId: opportunity.video.snippet.categoryId
-            };
-        } else if (opportunity.type === 'tags') {
-            updateData.snippet = {
-                title: opportunity.video.snippet.title,
-                tags: opportunity.suggested,
-                categoryId: opportunity.video.snippet.categoryId
-            };
-        } else if (opportunity.type === 'description') {
-            updateData.snippet = {
-                title: opportunity.video.snippet.title,
-                description: opportunity.suggested,
-                categoryId: opportunity.video.snippet.categoryId
-            };
+        // The API replaces the whole snippet, so start from the live one and change only the approved field
+        const live = await youtube.videos.list({ part: ['snippet'], id: [opportunity.videoId] });
+        if (!live.data.items || live.data.items.length === 0) {
+            throw new Error('Video not found');
         }
-        
-        // Add required fields
-        updateData.snippet.defaultLanguage = opportunity.video.snippet.defaultLanguage || 'pt';
+        const updateData = { snippet: { ...live.data.items[0].snippet, [opportunity.type]: opportunity.suggested } };
+        updateData.snippet.defaultLanguage = updateData.snippet.defaultLanguage || 'pt';
         
         // Make the API call with retry logic
         await updateVideoWithRetry(opportunity.videoId, updateData);
@@ -651,8 +636,7 @@ async function startServer() {
         console.log('✅ YouTube API initialized with SEO intelligence');
         
         // Start Express server
-        const PORT = 3333;
-        app.listen(PORT, () => {
+        app.listen(PORT, '127.0.0.1', () => {
             console.log(`\n✅ SEO Intelligent panel running at http://localhost:${PORT}`);
             console.log('🌐 Opening in browser...\n');
             

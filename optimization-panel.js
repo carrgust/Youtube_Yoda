@@ -16,6 +16,7 @@ const app = express();
 const PORT = 8888;
 
 // Middleware
+app.use(require('./local-only')(PORT));
 app.use(express.json());
 app.use(express.static('public'));
 
@@ -268,6 +269,7 @@ app.post('/api/update-video', async (req, res) => {
     const updateData = {
       id: videoId,
       snippet: {
+        ...currentVideo.snippet,
         title: updates.title || currentVideo.snippet.title,
         description: updates.description || currentVideo.snippet.description,
         tags: updates.tags || currentVideo.snippet.tags,
@@ -1007,6 +1009,12 @@ app.get('/', (req, res) => {
                 updates.description !== video.description ||
                 JSON.stringify(updates.tags) !== JSON.stringify(video.tags);
             
+            // Send only what was edited, so newer text on YouTube is not overwritten by the local export
+            const changed = {};
+            if (updates.title !== video.title) changed.title = updates.title;
+            if (updates.description !== video.description) changed.description = updates.description;
+            if (JSON.stringify(updates.tags) !== JSON.stringify(video.tags)) changed.tags = updates.tags;
+            
             if (!hasChanges) {
                 showMessage('No changes detected. Skipping...', 'warning');
                 skipVideo(videoId);
@@ -1021,7 +1029,7 @@ app.get('/', (req, res) => {
                 const response = await fetch('/api/update-video', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ videoId, updates })
+                    body: JSON.stringify({ videoId, updates: changed })
                 });
                 
                 if (response.ok) {
@@ -1108,7 +1116,7 @@ async function start() {
         process.exit(1);
     }
     
-    app.listen(PORT, () => {
+    app.listen(PORT, '127.0.0.1', () => {
         console.log(`✅ Optimization Panel running at http://localhost:${PORT}`);
         console.log('📊 Opening in browser...\n');
         console.log('Instructions:');

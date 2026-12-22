@@ -14,6 +14,7 @@ require('dotenv').config();
 const app = express();
 const PORT = 3333;
 
+app.use(require('./local-only')(PORT));
 app.use(express.json());
 
 let optimizationQueue = [];
@@ -821,7 +822,7 @@ async function startServer() {
   console.log('   • Handles episodes at start or end of title');
   console.log('   • Shows episode preservation notice in UI\n');
   
-  app.listen(PORT, () => {
+  app.listen(PORT, '127.0.0.1', () => {
     console.log(`✅ Fixed panel running at http://localhost:${PORT}`);
     console.log('🌐 Opening in browser...\n');
     open(`http://localhost:${PORT}`);
