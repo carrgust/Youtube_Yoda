@@ -15,6 +15,7 @@ require('dotenv').config();
 const app = express();
 const PORT = 3333;
 
+app.use(require('./local-only')(PORT));
 app.use(express.json());
 
 let optimizationQueue = [];
@@ -1002,7 +1003,7 @@ async function startServer() {
   console.log('   • Shows what\'s being added (green tags)');
   console.log('   • Skips high-performing videos\n');
   
-  app.listen(PORT, () => {
+  app.listen(PORT, '127.0.0.1', () => {
     console.log(`✅ Smart panel running at http://localhost:${PORT}`);
     console.log('🌐 Opening in browser...\n');
     open(`http://localhost:${PORT}`);

@@ -16,6 +16,7 @@ const app = express();
 const PORT = 3333;
 
 // Middleware
+app.use(require('./local-only')(PORT));
 app.use(express.json());
 app.use(express.static('public'));
 
@@ -835,7 +836,7 @@ async function startServer() {
     // Server not running, continue
   }
   
-  app.listen(PORT, () => {
+  app.listen(PORT, '127.0.0.1', () => {
     console.log(`✅ Improved panel running at http://localhost:${PORT}`);
     console.log('🌐 Opening in browser...\n');
     console.log('📋 Key improvements:');

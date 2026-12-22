@@ -404,7 +404,7 @@ class OptimizationImplementer {
     console.log(`   Playlist Recommendations: ${this.optimizationReport.optimizations.playlistRecommendations.length}\n`);
     
     // Ask for implementation preferences
-    const dryRun = (await question('🔍 Run in dry-run mode first? (y/n): ')).toLowerCase() === 'y';
+    const dryRun = (await question('🔍 Dry-run is the default. Type LIVE to change the channel: ')).trim() !== 'LIVE';
     const titleLimit = parseInt(await question('🔤 How many titles to optimize? (recommended: 5): ') || '5');
     const descLimit = parseInt(await question('📝 How many descriptions to enhance? (recommended: 3): ') || '3');
     const tagLimit = parseInt(await question('🏷️ How many videos to retag? (recommended: 5): ') || '5');
@@ -413,8 +413,8 @@ class OptimizationImplementer {
     console.log('\n🚀 Starting implementation...\n');
     
     // Create backup if not dry run
-    if (!dryRun) {
-      await this.createBackup();
+    if (!dryRun && !(await this.createBackup())) {
+      throw new Error('Backup failed: nothing was changed.');
     }
     
     // Run implementations

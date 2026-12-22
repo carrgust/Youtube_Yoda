@@ -72,8 +72,7 @@ async function checkManagerPermissions() {
             requestBody: {
               id: testVideoId,
               snippet: {
-                title: video.snippet.title, // Same title first
-                categoryId: video.snippet.categoryId,
+                ...video.snippet, // The API replaces the whole snippet: send back everything
                 defaultLanguage: video.snippet.defaultLanguage || 'pt'
               }
             }
